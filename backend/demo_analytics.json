@@ -1,0 +1,223 @@
+{
+  "abcData": [
+    {"name":"Class A","products":20,"revenue":70},
+    {"name":"Class B","products":30,"revenue":20},
+    {"name":"Class C","products":50,"revenue":10}
+  ],
+  "categoryData": [
+    {"name":"Electronics","value":42},
+    {"name":"Accessories","value":25},
+    {"name":"Furniture","value":18},
+    {"name":"Stationery","value":10},
+    {"name":"Others","value":5}
+  ],
+  "forecastData": [
+    {"month":"Sep","actual":3100,"forecast":null},
+    {"month":"Oct","actual":4200,"forecast":null},
+    {"month":"Nov","actual":3900,"forecast":null},
+    {"month":"Dec","actual":4800,"forecast":4800},
+    {"month":"Jan","actual":null,"forecast":5200},
+    {"month":"Feb","actual":null,"forecast":5600},
+    {"month":"Mar","actual":null,"forecast":6100}
+  ],
+  "fulfillmentData": [
+    {"month":"Jul","rate":91},
+    {"month":"Aug","rate":93},
+    {"month":"Sep","rate":92},
+    {"month":"Oct","rate":95},
+    {"month":"Nov","rate":94},
+    {"month":"Dec","rate":96.8}
+  ],
+  "inventoryAgeData": [
+    {"age":"0-30 days","units":4200},
+    {"age":"31-60 days","units":2800},
+    {"age":"61-90 days","units":1700},
+    {"age":"91-180 days","units":850},
+    {"age":"180+ days","units":320}
+  ],
+  "monthlyData": [
+    {"month":"Jan","revenue":820000,"cost":510000,"stockIn":3200,"stockOut":2800,"profit":310000},
+    {"month":"Feb","revenue":950000,"cost":620000,"stockIn":4100,"stockOut":3500,"profit":330000},
+    {"month":"Mar","revenue":1100000,"cost":710000,"stockIn":4600,"stockOut":3900,"profit":390000},
+    {"month":"Apr","revenue":980000,"cost":650000,"stockIn":3900,"stockOut":4200,"profit":330000},
+    {"month":"May","revenue":1350000,"cost":810000,"stockIn":5200,"stockOut":4500,"profit":540000},
+    {"month":"Jun","revenue":1420000,"cost":920000,"stockIn":5600,"stockOut":4800,"profit":500000},
+    {"month":"Jul","revenue":920000,"cost":610000,"stockIn":4200,"stockOut":3200,"profit":310000},
+    {"month":"Aug","revenue":1240000,"cost":830000,"stockIn":5100,"stockOut":4100,"profit":410000},
+    {"month":"Sep","revenue":1180000,"cost":740000,"stockIn":3900,"stockOut":4500,"profit":440000},
+    {"month":"Oct","revenue":1650000,"cost":1020000,"stockIn":6300,"stockOut":5200,"profit":630000},
+    {"month":"Nov","revenue":1470000,"cost":980000,"stockIn":5400,"stockOut":4800,"profit":490000},
+    {"month":"Dec","revenue":1775000,"cost":1110000,"stockIn":7100,"stockOut":6200,"profit":665000}
+  ],
+  "productData": [
+    {"id":1,"name":"Laptop","category":"Electronics","revenue":1840000,"quantity":320,"margin":24},
+    {"id":2,"name":"Monitor","category":"Electronics","revenue":1460000,"quantity":480,"margin":28},
+    {"id":3,"name":"Keyboard","category":"Accessories","revenue":1020000,"quantity":850,"margin":32},
+    {"id":4,"name":"Headphones","category":"Accessories","revenue":840000,"quantity":720,"margin":35},
+    {"id":5,"name":"Mouse","category":"Accessories","revenue":560000,"quantity":1100,"margin":30}
+  ],
+  "recentTransactions": [
+    {"id":"TXN001","product":"Laptop","type":"IN","quantity":50,"warehouse":"Mumbai","date":"2026-12-10"},
+    {"id":"TXN002","product":"Mouse","type":"OUT","quantity":25,"warehouse":"Pune","date":"2026-12-10"},
+    {"id":"TXN003","product":"Monitor","type":"IN","quantity":40,"warehouse":"Delhi","date":"2026-12-09"},
+    {"id":"TXN004","product":"Keyboard","type":"OUT","quantity":60,"warehouse":"Surat","date":"2026-12-09"},
+    {"id":"TXN005","product":"Headphones","type":"IN","quantity":80,"warehouse":"Mumbai","date":"2026-12-08"}
+  ],
+  "stockStatusData": [
+    {"name":"Healthy","value":320},
+    {"name":"Low Stock","value":32},
+    {"name":"Out of Stock","value":12},
+    {"name":"Overstock","value":24}
+  ],
+  "supplierData": [
+    {"name":"Supplier A","onTime":96,"quality":98,"leadTime":3},
+    {"name":"Supplier B","onTime":88,"quality":94,"leadTime":5},
+    {"name":"Supplier C","onTime":92,"quality":97,"leadTime":4},
+    {"name":"Supplier D","onTime":79,"quality":89,"leadTime":8},
+    {"name":"Supplier E","onTime":98,"quality":99,"leadTime":2}
+  ],
+  "warehouseData": [
+    {"name":"Mumbai","capacity":10000,"occupied":8400,"utilization":84},
+    {"name":"Pune","capacity":8000,"occupied":5200,"utilization":65},
+    {"name":"Delhi","capacity":12000,"occupied":10920,"utilization":91},
+    {"name":"Surat","capacity":6000,"occupied":3120,"utilization":52},
+    {"name":"Bengaluru","capacity":9000,"occupied":6840,"utilization":76}
+  ],
+  "activityHeatmap": {
+    "hours": [
+      "8AM",
+      "9AM",
+      "10AM",
+      "11AM",
+      "12PM",
+      "1PM",
+      "2PM",
+      "3PM",
+      "4PM",
+      "5PM",
+      "6PM",
+      "7PM"
+    ],
+    "days": [
+      {
+        "day": "Mon",
+        "counts": [
+          0,
+          7,
+          14,
+          21,
+          28,
+          35,
+          42,
+          49,
+          56,
+          63,
+          70,
+          77
+        ]
+      },
+      {
+        "day": "Tue",
+        "counts": [
+          13,
+          23,
+          33,
+          43,
+          53,
+          63,
+          73,
+          83,
+          93,
+          3,
+          13,
+          23
+        ]
+      },
+      {
+        "day": "Wed",
+        "counts": [
+          26,
+          39,
+          52,
+          65,
+          78,
+          91,
+          4,
+          17,
+          30,
+          43,
+          56,
+          69
+        ]
+      },
+      {
+        "day": "Thu",
+        "counts": [
+          39,
+          55,
+          71,
+          87,
+          3,
+          19,
+          35,
+          51,
+          67,
+          83,
+          99,
+          15
+        ]
+      },
+      {
+        "day": "Fri",
+        "counts": [
+          52,
+          71,
+          90,
+          9,
+          28,
+          47,
+          66,
+          85,
+          4,
+          23,
+          42,
+          61
+        ]
+      },
+      {
+        "day": "Sat",
+        "counts": [
+          65,
+          87,
+          9,
+          31,
+          53,
+          75,
+          97,
+          19,
+          41,
+          63,
+          85,
+          7
+        ]
+      },
+      {
+        "day": "Sun",
+        "counts": [
+          78,
+          3,
+          28,
+          53,
+          78,
+          3,
+          28,
+          53,
+          78,
+          3,
+          28,
+          53
+        ]
+      }
+    ]
+  }
+}

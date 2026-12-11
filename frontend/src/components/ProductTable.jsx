@@ -1,95 +1,160 @@
-import { Pencil, Package } from "lucide-react";
+import { useState } from "react";
+import { formatProductId } from "../data/productId";
 
-const currency = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR"
-});
+const columns = [
+  ["id", "ID"],
+  ["name", "Product Name"],
+  ["category", "Category"],
+  ["price", "Price"],
+  ["stock", "Stock"],
+  ["status", "Status"],
+];
 
-function ProductTable({ products }) {
-  if (products.length === 0) {
-    return (
-      <div className="py-12 text-center text-slate-500">
-        No products available.
-      </div>
-    );
-  }
+function ProductTable({
+  products,
+  emptyMessage = "No products available",
+  onEdit,
+  onDelete
+}) {
+  const [sort, setSort] = useState({ column: "id", direction: "ascending" });
+
+  const getStockStatus = (stock) => {
+
+    if (stock === 0) {
+      return {
+        label: "Out of Stock",
+        className: "stock-out"
+      };
+    }
+
+    if (stock <= 10) {
+      return {
+        label: "Low Stock",
+        className: "stock-low"
+      };
+    }
+
+    return {
+      label: "In Stock",
+      className: "stock-available"
+    };
+  };
+
+  const sortValue = (product) =>
+    sort.column === "status" ? getStockStatus(product.stock).label : product[sort.column];
+
+  const sortedProducts = [...products].sort((first, second) => {
+    const a = sortValue(first);
+    const b = sortValue(second);
+    const comparison = typeof a === "number" ? a - b : a.localeCompare(b);
+    return sort.direction === "ascending" ? comparison : -comparison;
+  });
+
+  const sortBy = (column) => {
+    setSort((current) => ({
+      column,
+      direction: current.column === column && current.direction === "ascending"
+        ? "descending"
+        : "ascending",
+    }));
+  };
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
 
-        <thead className="bg-slate-100 text-slate-600">
+    <div className="inventory-table-container">
+
+      <table className="inventory-table">
+
+        <thead>
           <tr>
-            <th className="p-4">ID</th>
-            <th className="p-4">Product</th>
-            <th className="p-4">Category</th>
-            <th className="p-4">Price</th>
-            <th className="p-4">Stock</th>
-            <th className="p-4">Stock Value</th>
-            <th className="p-4">Status</th>
+            {columns.map(([column, label]) => {
+              const direction = sort.column === column ? sort.direction : undefined;
+              return (
+                <th key={column} scope="col" aria-sort={direction}>
+                  <button type="button" className="inventory-sort" onClick={() => sortBy(column)}>
+                    {label} <span aria-hidden="true">{direction === "ascending" ? "↑" : direction === "descending" ? "↓" : "↕"}</span>
+                  </button>
+                </th>
+              );
+            })}
+            <th scope="col">Actions</th>
           </tr>
         </thead>
 
-        <tbody className="divide-y divide-slate-100">
+        <tbody>
 
-          {products.map((product) => (
-            <tr
-              key={product.id}
-              className="transition hover:bg-slate-50"
-            >
-              <td className="p-4 text-slate-500">
-                #{product.id}
+          {products.length === 0 && (
+            <tr>
+              <td colSpan="7">
+                {emptyMessage}
               </td>
+            </tr>
+          )}
 
-              <td className="p-4">
-                <div className="flex items-center gap-3">
+          {sortedProducts.map((product) => {
 
-                  <div className="rounded-lg bg-indigo-50 p-2 text-indigo-600">
-                    <Package size={20} />
+            const status = getStockStatus(
+              product.stock
+            );
+
+            return (
+
+              <tr key={product.id}>
+
+                <td className="inventory-product-id">{formatProductId(product.id)}</td>
+
+                <td>{product.name}</td>
+
+                <td>{product.category}</td>
+
+                <td>
+                  ₹{Number(product.price)
+                    .toLocaleString("en-IN", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                </td>
+
+                <td>{product.stock}</td>
+
+                <td>
+                  <span
+                    className={`stock-badge ${status.className}`}
+                  >
+                    {status.label}
+                  </span>
+                </td>
+
+                <td>
+
+                  <div className="inventory-actions">
+
+                    <button
+                      className="inventory-btn edit-btn"
+                      onClick={() => onEdit(product)}
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      className="inventory-btn delete-btn"
+                      onClick={() => onDelete(product)}
+                    >
+                      Delete
+                    </button>
+
                   </div>
 
-                  <span className="font-semibold">
-                    {product.name}
-                  </span>
+                </td>
 
-                </div>
-              </td>
-
-              <td className="p-4">{product.category}</td>
-
-              <td className="p-4">
-                {currency.format(product.price)}
-              </td>
-
-              <td className="p-4">{product.stock}</td>
-
-              <td className="p-4 font-medium">
-                {currency.format(product.price * product.stock)}
-              </td>
-
-              <td className="p-4">
-                <span
-                  className={`rounded-full px-3 py-1 text-xs font-medium ${
-                    product.stock === 0
-                      ? "bg-red-100 text-red-700"
-                      : product.stock <= 10
-                      ? "bg-amber-100 text-amber-700"
-                      : "bg-emerald-100 text-emerald-700"
-                  }`}
-                >
-                  {product.stock === 0
-                    ? "Out of stock"
-                    : product.stock <= 10
-                    ? "Low stock"
-                    : "In stock"}
-                </span>
-              </td>
-
-            </tr>
-          ))}
+              </tr>
+            );
+          })}
 
         </tbody>
+
       </table>
+
     </div>
   );
 }

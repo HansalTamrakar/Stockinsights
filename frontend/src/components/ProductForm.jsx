@@ -1,177 +1,120 @@
 import { useState } from "react";
-import { Plus, LoaderCircle } from "lucide-react";
-import { createProduct } from "../services/productService.js";
 
-const initialForm = {
-  name: "",
-  category: "",
-  price: "",
-  stock: ""
-};
+function ProductForm({
+  product,
+  onSubmit,
+  onClose,
+  saving
+}) {
 
-function ProductForm({ onProductAdded }) {
+  const [form, setForm] = useState({
+    name: product?.name ?? "",
+    category: product?.category ?? "",
+    price: product?.price ?? "",
+    stock: product?.stock ?? ""
+  });
 
-  const [form, setForm] = useState(initialForm);
-  const [submitting, setSubmitting] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const handleChange = (event) => {
 
-  function handleChange(event) {
     const { name, value } = event.target;
 
-    setForm(previous => ({
+    setForm((previous) => ({
       ...previous,
       [name]: value
     }));
-  }
+  };
 
-  async function handleSubmit(event) {
+  const handleSubmit = (event) => {
+
     event.preventDefault();
 
-    setError("");
-    setMessage("");
-
-    const product = {
+    onSubmit({
       name: form.name.trim(),
       category: form.category.trim(),
       price: Number(form.price),
       stock: Number(form.stock)
-    };
-
-    if (
-      !product.name ||
-      !product.category ||
-      !Number.isFinite(product.price) ||
-      product.price <= 0 ||
-      form.stock === "" ||
-      !Number.isInteger(product.stock) ||
-      product.stock < 0
-    ) {
-      setError("Please enter valid product details.");
-      return;
-    }
-
-    setSubmitting(true);
-
-    try {
-
-      await createProduct(product);
-
-      setMessage("Product added successfully.");
-      setForm(initialForm);
-
-      onProductAdded();
-
-    } catch (err) {
-
-      const detail = err.response?.data?.detail;
-
-      setError(
-        Array.isArray(detail)
-          ? detail.map(e => e.msg).join(", ")
-          : detail || err.message
-      );
-
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  const fields = [
-    {
-      name: "name",
-      label: "Product Name",
-      placeholder: "Enter product name",
-      type: "text"
-    },
-    {
-      name: "category",
-      label: "Category",
-      placeholder: "Enter category",
-      type: "text"
-    },
-    {
-      name: "price",
-      label: "Price (₹)",
-      placeholder: "0.00",
-      type: "number",
-      min: "0.01",
-      step: "0.01"
-    },
-    {
-      name: "stock",
-      label: "Stock Quantity",
-      placeholder: "0",
-      type: "number",
-      min: "0",
-      step: "1"
-    }
-  ];
+    });
+  };
 
   return (
+    <div className="inventory-modal-overlay">
 
-    <form onSubmit={handleSubmit} className="space-y-5">
+      <div className="inventory-modal">
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <h2>
+          {product ? "Edit Product" : "Add Product"}
+        </h2>
 
-        {fields.map(field => (
+        <form onSubmit={handleSubmit}>
 
-          <div key={field.name}>
+          <label>Product Name</label>
 
-            <label
-              htmlFor={field.name}
-              className="mb-2 block text-sm font-medium text-slate-700"
+          <input
+            name="name"
+            value={form.name}
+            onChange={handleChange}
+            required
+          />
+
+          <label>Category</label>
+
+          <input
+            name="category"
+            value={form.category}
+            onChange={handleChange}
+            required
+          />
+
+          <label>Price</label>
+
+          <input
+            type="number"
+            name="price"
+            min="0"
+            step="0.01"
+            value={form.price}
+            onChange={handleChange}
+            required
+          />
+
+          <label>Stock Quantity</label>
+
+          <input
+            type="number"
+            name="stock"
+            min="0"
+            step="1"
+            value={form.stock}
+            onChange={handleChange}
+            required
+          />
+
+          <div className="inventory-modal-actions">
+
+            <button
+              type="button"
+              className="inventory-btn secondary-btn"
+              onClick={onClose}
+              disabled={saving}
             >
-              {field.label}
-            </label>
+              Cancel
+            </button>
 
-            <input
-              id={field.name}
-              name={field.name}
-              type={field.type}
-              placeholder={field.placeholder}
-              min={field.min}
-              step={field.step}
-              value={form[field.name]}
-              onChange={handleChange}
-              required
-              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-            />
+            <button
+              type="submit"
+              className="inventory-btn primary-btn"
+              disabled={saving}
+            >
+              {saving ? "Saving..." : "Save Product"}
+            </button>
 
           </div>
 
-        ))}
+        </form>
 
       </div>
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
-      >
-
-        {submitting
-          ? <LoaderCircle size={18} className="animate-spin" />
-          : <Plus size={18} />
-        }
-
-        {submitting ? "Adding Product..." : "Add Product"}
-
-      </button>
-
-      {message && (
-        <div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">
-          {message}
-        </div>
-      )}
-
-      {error && (
-        <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
-
-    </form>
+    </div>
   );
 }
 

@@ -1,13 +1,35 @@
-import { CircleUserRound } from "lucide-react";
+import {
+  Layers3,
+  CircleUserRound,
+} from "lucide-react";
 
-function Navbar() {
+export default function Navbar() {
   return (
-    <header className="navbar">
-      <h3>Inventory Management</h3>
+    <header className="bi-navbar">
 
-      <CircleUserRound size={28} />
+      <div className="bi-navbar-title">
+        <Layers3 size={20} />
+        <span>StockSense Analytics Workspace</span>
+      </div>
+
+      <div className="bi-navbar-right">
+
+        <div className="bi-system-status">
+          <span className="bi-status-dot" />
+          Demo workspace
+        </div>
+
+        <div className="bi-user">
+          <CircleUserRound size={30} />
+
+          <div>
+            <strong>Administrator</strong>
+            <span>Local workspace</span>
+          </div>
+        </div>
+
+      </div>
+
     </header>
   );
 }
-
-export default Navbar;

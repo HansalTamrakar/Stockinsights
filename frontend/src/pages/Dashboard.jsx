@@ -1,336 +1,542 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+
+import useAnalytics from "../hooks/useAnalytics";
+import { getDashboardAnalytics } from "../services/analyticsService";
+
 import {
   Package,
-  Boxes,
-  IndianRupee,
+  Wallet,
   AlertTriangle,
-  RefreshCw
+  Activity,
+  Download,
+  RefreshCw,
 } from "lucide-react";
 
 import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
   BarChart,
   Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
+  AreaChart,
+  Area,
   PieChart,
   Pie,
   Cell,
-  Legend
+  ComposedChart,
+  CartesianGrid,
+  XAxis,
+  YAxis,
+  Tooltip,
+  Legend,
 } from "recharts";
 
-import api from "../services/api.js";
+import KPICard from "../components/analytics/KPICard";
+import ChartCard from "../components/analytics/ChartCard";
+import ActivityHeatmap from "../components/analytics/ActivityHeatmap";
 
-const COLORS = [
-  "#6366f1",
-  "#10b981",
-  "#f59e0b",
-  "#0ea5e9",
-  "#ec4899",
-  "#8b5cf6"
-];
+import { COLORS, formatCurrency } from "../utils/analyticsPresentation";
 
-const currency = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 2
-});
+const axisStyle = {
+  fontSize: 11,
+  fill: "#64748b",
+};
 
-function Dashboard() {
-  const [summary, setSummary] = useState(null);
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
-  async function loadDashboard() {
-    setLoading(true);
-    setError("");
+const lakhFormatter = (value) =>
+  `₹${(value / 100000).toFixed(1)}L`;
 
-    try {
-      const [summaryResponse, categoryResponse] =
-        await Promise.all([
-          api.get("/analytics/summary"),
-          api.get("/analytics/categories")
-        ]);
+export default function Dashboard() {
+  const [period, setPeriod] = useState("6");
+  const [refreshed, setRefreshed] = useState(new Date());
+  const result = useAnalytics(getDashboardAnalytics, refreshed);
+  const analytics = result?.data;
+  const {
+    inventory,
+    monthlyData,
+    categoryData,
+    warehouseData,
+    productData,
+    stockStatusData,
+    forecastData,
+    fulfillmentData,
+    recentTransactions,
+    activityHeatmap,
+  } = analytics ?? {};
+  const data = monthlyData?.slice(-Number(period)) ?? [];
 
-      setSummary(summaryResponse.data);
-      setCategories(categoryResponse.data);
 
-    } catch (err) {
-      console.error(err);
-      setError("Unable to load analytics data.");
-    } finally {
-      setLoading(false);
-    }
-  }
+  const exportReport = () => {
+    if (!data.length) return;
+    const headers = Object.keys(data[0]).join(",");
 
-  useEffect(() => {
-    loadDashboard();
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="p-10 text-center text-slate-500">
-        Loading analytics...
-      </div>
+    const rows = data.map((item) =>
+      Object.values(item).join(",")
     );
-  }
 
-  if (error) {
-    return (
-      <div className="rounded-xl bg-red-50 p-6 text-red-600">
-        {error}
+    const csv = [headers, ...rows].join("\n");
 
-        <button
-          onClick={loadDashboard}
-          className="ml-4 underline"
-        >
-          Retry
-        </button>
-      </div>
-    );
-  }
+    const blob = new Blob([csv], {
+      type: "text/csv;charset=utf-8;",
+    });
 
-  if (!summary) return null;
+    const url = URL.createObjectURL(blob);
 
-  const healthyStock =
-    summary.total_products - summary.low_stock_products;
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "stocksense-monthly-report.csv";
+    link.click();
 
-  const healthyPercentage = summary.total_products
-    ? (healthyStock / summary.total_products) * 100
-    : 0;
+    URL.revokeObjectURL(url);
+  };
 
-  const metrics = [
+
+
+
+  const liveValue = (value) =>
+    result?.failed ? "Unavailable" : result ? value : "Loading...";
+
+  const kpis = [
     {
-      title: "Total Products",
-      value: summary.total_products,
-      icon: Package,
-      color: "bg-indigo-50 text-indigo-600"
-    },
-    {
-      title: "Stock Units",
-      value: summary.total_units,
-      icon: Boxes,
-      color: "bg-blue-50 text-blue-600"
-    },
-    {
-      title: "Inventory Value",
-      value: currency.format(summary.inventory_value),
-      icon: IndianRupee,
-      color: "bg-emerald-50 text-emerald-600"
-    },
-    {
-      title: "Low Stock Products",
-      value: summary.low_stock_products,
-      icon: AlertTriangle,
-      color: "bg-amber-50 text-amber-600"
-    }
+  title: "Inventory Value",
+  value: liveValue(inventory && formatCurrency(inventory.inventory_value)),
+  change: "Live inventory data",
+  icon: Wallet,
+  color: "#6366f1",
+},
+{
+  title: "Total Products",
+  value: liveValue(inventory?.total_products),
+  change: "Live product catalogue",
+  icon: Package,
+  color: "#8b5cf6",
+},
+{
+  title: "Total Stock",
+  value: liveValue(inventory?.total_stock),
+  change: "Available inventory units",
+  icon: Activity,
+  color: "#06b6d4",
+},
+{
+  title: "Low Stock Products",
+  value: liveValue(inventory?.low_stock_products),
+  change: "Replenishment required",
+  icon: AlertTriangle,
+  color: "#f59e0b",
+  negative: true,
+},
+{
+  title: "Out of Stock",
+  value: liveValue(inventory?.out_of_stock_products),
+  change: "Unavailable products",
+  icon: AlertTriangle,
+  color: "#ef4444",
+  negative: true,
+},
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="bi-page">
 
-      {/* Dashboard Header */}
+      {/* Dashboard heading */}
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
-
+      <div className="bi-page-heading">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">
-            Inventory Overview
-          </h1>
+          <span className="bi-eyebrow">
+            BUSINESS INTELLIGENCE
+          </span>
 
-          <p className="mt-2 text-sm text-slate-500">
-            Monitor your inventory and business performance.
+          <h1>Executive Overview</h1>
+
+          <p>
+            Monitor inventory, revenue, warehouse performance
+            and operational efficiency.
           </p>
         </div>
 
-        <button
-          onClick={loadDashboard}
-          className="flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-white hover:bg-indigo-700"
+        <span className="bi-demo-label">
+          Demonstration data
+        </span>
+      </div>
+
+      {/* Dashboard filters */}
+
+      <div className="bi-toolbar">
+
+        <select
+          value={period}
+          onChange={(e) => setPeriod(e.target.value)}
         >
-          <RefreshCw size={18} />
-          Refresh
+          <option value="3">Last 3 months</option>
+          <option value="6">Last 6 months</option>
+          <option value="12">Full year</option>
+        </select>
+
+        <button className="bi-button" onClick={() => setRefreshed(new Date())}>
+          <RefreshCw size={16} />
+          Refresh Data
         </button>
 
+        <button
+          className="bi-button bi-primary"
+          onClick={exportReport}
+          disabled={!data.length}
+        >
+          <Download size={16} />
+          Export CSV
+        </button>
+
+        <span className="bi-refresh-time">
+          Viewed: {refreshed.toLocaleTimeString()}
+        </span>
+
       </div>
 
-      {/* KPI Cards */}
+      {/* KPI cards */}
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-
-        {metrics.map(({ title, value, icon: Icon, color }) => (
-
-          <div
-            key={title}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md"
-          >
-
-            <div className="flex items-center justify-between">
-
-              <p className="text-sm font-medium text-slate-500">
-                {title}
-              </p>
-
-              <div className={`rounded-xl p-3 ${color}`}>
-                <Icon size={22} />
-              </div>
-
-            </div>
-
-            <p className="mt-4 text-3xl font-bold text-slate-900">
-              {value}
-            </p>
-
-          </div>
-
+      <div className="bi-kpi-grid">
+        {kpis.map((kpi) => (
+          <KPICard key={kpi.title} {...kpi} />
         ))}
-
       </div>
 
-      {/* Analytics Charts */}
+      {result?.failed && <p role="alert">Unable to load dashboard data. Select Refresh Data to retry.</p>}
+      {!result && <p role="status">Loading dashboard data…</p>}
+      {analytics && <>
+      {/* Analytical charts */}
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <div className="bi-chart-grid">
 
-        {/* Bar Chart */}
+        {/* 1. Revenue and procurement trend */}
 
-        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <ChartCard
+          title="Revenue & Procurement"
+          subtitle="Monthly financial performance"
+          wide
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={data}>
+              <defs>
+                <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#6366f1" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="#6366f1" stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
 
-          <h2 className="text-lg font-semibold text-slate-900">
-            Stock by Category
-          </h2>
-
-          <p className="mb-6 text-sm text-slate-500">
-            Available inventory across categories
-          </p>
-
-          <ResponsiveContainer width="100%" height={300}>
-
-            <BarChart data={categories}>
-
-              <CartesianGrid
-                strokeDasharray="3 3"
-                vertical={false}
-                stroke="#e2e8f0"
-              />
-
-              <XAxis dataKey="category" />
-
-              <YAxis allowDecimals={false} />
-
-              <Tooltip />
-
-              <Bar
-                dataKey="units"
-                name="Stock Units"
-                radius={[6, 6, 0, 0]}
-                fill="#6366f1"
-              />
-
-            </BarChart>
-
-          </ResponsiveContainer>
-
-        </div>
-
-        {/* Donut Chart */}
-
-        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-
-          <h2 className="text-lg font-semibold text-slate-900">
-            Inventory Value Distribution
-          </h2>
-
-          <p className="mb-6 text-sm text-slate-500">
-            Inventory value by product category
-          </p>
-
-          <ResponsiveContainer width="100%" height={300}>
-
-            <PieChart>
-
-              <Pie
-                data={categories}
-                dataKey="value"
-                nameKey="category"
-                innerRadius={65}
-                outerRadius={100}
-                paddingAngle={3}
-              >
-
-                {categories.map((entry, index) => (
-                  <Cell
-                    key={entry.category}
-                    fill={COLORS[index % COLORS.length]}
-                  />
-                ))}
-
-              </Pie>
-
-              <Tooltip
-                formatter={value => currency.format(value)}
-              />
-
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="month" tick={axisStyle} />
+              <YAxis tick={axisStyle} tickFormatter={lakhFormatter} />
+              <Tooltip formatter={formatCurrency} />
               <Legend />
 
-            </PieChart>
+              <Area
+                type="monotone"
+                dataKey="revenue"
+                name="Revenue"
+                stroke="#6366f1"
+                fill="url(#revenueGradient)"
+                strokeWidth={3}
+              />
 
+              <Area
+                type="monotone"
+                dataKey="cost"
+                name="Procurement"
+                stroke="#06b6d4"
+                fill="#06b6d420"
+                strokeWidth={2}
+              />
+            </AreaChart>
           </ResponsiveContainer>
+        </ChartCard>
 
-        </div>
+        {/* 2. Inventory composition */}
+
+        <ChartCard
+          title="Inventory Composition"
+          subtitle="Distribution by product category"
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={categoryData}
+                dataKey="value"
+                nameKey="name"
+                innerRadius="45%"
+                outerRadius="75%"
+                paddingAngle={4}
+              >
+                {categoryData.map((item, index) => (
+                  <Cell key={item.name} fill={COLORS[index]} />
+                ))}
+              </Pie>
+
+              <Tooltip formatter={(v) => `${v}%`} />
+              <Legend />
+            </PieChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        {/* 3. Warehouse utilization */}
+
+        <ChartCard
+          title="Warehouse Utilization"
+          subtitle="Percentage of storage capacity occupied"
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={warehouseData}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="name" tick={axisStyle} />
+              <YAxis domain={[0, 100]} tick={axisStyle} />
+              <Tooltip formatter={(v) => `${v}%`} />
+
+              <Bar dataKey="utilization" radius={[5, 5, 0, 0]}>
+                {warehouseData.map((item) => (
+                  <Cell
+                    key={item.name}
+                    fill={item.utilization > 85 ? "#f59e0b" : "#6366f1"}
+                  />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        {/* 4. Stock movement */}
+
+        <ChartCard
+          title="Stock Movement Analysis"
+          subtitle="Incoming versus outgoing inventory"
+          wide
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="month" tick={axisStyle} />
+              <YAxis tick={axisStyle} />
+              <Tooltip />
+              <Legend />
+
+              <Bar
+                dataKey="stockIn"
+                name="Stock In"
+                fill="#10b981"
+                radius={[4, 4, 0, 0]}
+              />
+
+              <Bar
+                dataKey="stockOut"
+                name="Stock Out"
+                fill="#6366f1"
+                radius={[4, 4, 0, 0]}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        {/* 5. Top performing products */}
+
+        <ChartCard
+          title="Top Performing Products"
+          subtitle="Products ranked by revenue"
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={productData} layout="vertical">
+              <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+              <XAxis type="number" tickFormatter={lakhFormatter} tick={axisStyle} />
+              <YAxis type="category" dataKey="name" width={90} tick={axisStyle} />
+              <Tooltip formatter={formatCurrency} />
+
+              <Bar
+                dataKey="revenue"
+                fill="#6366f1"
+                radius={[0, 5, 5, 0]}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        {/* 6. Stock health */}
+
+        <ChartCard
+          title="Inventory Health"
+          subtitle="Product availability and stock conditions"
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={stockStatusData}
+                dataKey="value"
+                nameKey="name"
+                innerRadius="45%"
+                outerRadius="75%"
+                paddingAngle={3}
+              >
+                {stockStatusData.map((item, index) => (
+                  <Cell
+                    key={item.name}
+                    fill={["#10b981", "#f59e0b", "#ef4444", "#6366f1"][index]}
+                  />
+                ))}
+              </Pie>
+              <Tooltip />
+              <Legend />
+            </PieChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        {/* 7. Profit analysis */}
+
+        <ChartCard
+          title="Revenue & Gross Profit"
+          subtitle="Monthly profitability analysis"
+          wide
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={data}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="month" tick={axisStyle} />
+              <YAxis tickFormatter={lakhFormatter} tick={axisStyle} />
+              <Tooltip formatter={formatCurrency} />
+              <Legend />
+
+              <Bar
+                dataKey="revenue"
+                name="Revenue"
+                fill="#c7d2fe"
+                radius={[4, 4, 0, 0]}
+              />
+
+              <Line
+                type="monotone"
+                dataKey="profit"
+                name="Gross Profit"
+                stroke="#10b981"
+                strokeWidth={3}
+              />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        {/* 8. Activity heatmap */}
+
+        <ChartCard
+          title="Transaction Activity Heatmap"
+          subtitle="Demonstration activity by day and hour"
+          wide
+        >
+          <ActivityHeatmap activity={activityHeatmap} />
+        </ChartCard>
+
+        {/* 9. Demand forecasting */}
+
+        <ChartCard
+          title="Demand Forecast"
+          subtitle="Illustrative future inventory demand"
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={forecastData}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="month" tick={axisStyle} />
+              <YAxis tick={axisStyle} />
+              <Tooltip />
+              <Legend />
+
+              <Line
+                type="monotone"
+                dataKey="actual"
+                name="Actual Demand"
+                stroke="#6366f1"
+                strokeWidth={3}
+              />
+
+              <Line
+                type="monotone"
+                dataKey="forecast"
+                name="Demo Forecast"
+                stroke="#f59e0b"
+                strokeWidth={3}
+                strokeDasharray="6 5"
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        {/* 10. Fulfillment performance */}
+
+        <ChartCard
+          title="Order Fulfillment Rate"
+          subtitle="Monthly operational efficiency"
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={fulfillmentData}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="month" tick={axisStyle} />
+              <YAxis domain={[0, 100]} tick={axisStyle} />
+              <Tooltip formatter={(v) => `${v}%`} />
+
+              <Line
+                type="monotone"
+                dataKey="rate"
+                stroke="#10b981"
+                strokeWidth={3}
+                dot={{ r: 5 }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </ChartCard>
 
       </div>
 
-      {/* Stock Health */}
+      {/* Transaction history */}
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <section className="bi-chart-card">
 
-        <h2 className="text-lg font-semibold">
-          Stock Health
-        </h2>
-
-        <p className="mt-1 text-sm text-slate-500">
-          Products with healthy and low stock levels
-        </p>
-
-        <div className="mt-6 flex justify-between">
-
-          <span className="text-sm font-medium text-slate-600">
-            Healthy Stock
-          </span>
-
-          <span className="font-bold text-emerald-600">
-            {healthyPercentage.toFixed(1)}%
-          </span>
-
+        <div className="bi-chart-header">
+          <div>
+            <h3>Recent Stock Transactions</h3>
+            <p>Latest demonstration inventory movements</p>
+          </div>
         </div>
 
-        <div className="mt-3 h-4 overflow-hidden rounded-full bg-slate-100">
+        <div className="bi-table-wrapper">
+          <table className="bi-table">
 
-          <div
-            className="h-full rounded-full bg-emerald-500 transition-all duration-700"
-            style={{ width: `${healthyPercentage}%` }}
-          />
+            <thead>
+              <tr>
+                <th>Transaction ID</th>
+                <th>Product</th>
+                <th>Movement</th>
+                <th>Quantity</th>
+                <th>Warehouse</th>
+                <th>Date</th>
+              </tr>
+            </thead>
 
+            <tbody>
+              {recentTransactions.map((item) => (
+                <tr key={item.id}>
+                  <td>{item.id}</td>
+                  <td>{item.product}</td>
+                  <td>
+                    <span className={`bi-status ${item.type.toLowerCase()}`}>
+                      {item.type}
+                    </span>
+                  </td>
+                  <td>{item.quantity}</td>
+                  <td>{item.warehouse}</td>
+                  <td>{item.date}</td>
+                </tr>
+              ))}
+            </tbody>
+
+          </table>
         </div>
 
-        <div className="mt-5 flex flex-wrap gap-6 text-sm">
-
-          <span className="text-emerald-600">
-            ● Healthy Stock: {healthyStock}
-          </span>
-
-          <span className="text-amber-600">
-            ● Low Stock: {summary.low_stock_products}
-          </span>
-
-        </div>
-
-      </div>
+      </section>
+      </>}
 
     </div>
   );
 }
-
-export default Dashboard;

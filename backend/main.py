@@ -1,7 +1,15 @@
+import json
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from backend.schemas import ProductCreate
+from datetime import datetime, timezone
 
+from backend.schemas import (
+    StockMovementCreate,
+    StockMovementResponse
+)
+from backend.schemas import ProductCreate, ProductUpdate
 app = FastAPI(
     title="StockSense API",
     description="Inventory Management and Analytics API",
@@ -21,31 +29,26 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Temporary Data Storage
+with Path(__file__).with_name("demo_analytics.json").open(encoding="utf-8") as fixture:
+    demo_analytics = json.load(fixture)
 
+# Initialize editable inventory from the product data used by the demo charts.
 products = [
     {
-        "id": 1,
-        "name": "Rice",
-        "category": "Grocery",
-        "price": 60,
-        "stock": 120
-    },
-    {
-        "id": 2,
-        "name": "Milk",
-        "category": "Dairy",
-        "price": 30,
-        "stock": 40
-    },
-    {
-        "id": 3,
-        "name": "Bread",
-        "category": "Bakery",
-        "price": 45,
-        "stock": 20
+        "id": product["id"],
+        "name": product["name"],
+        "category": product["category"],
+        "price": round(product["revenue"] / product["quantity"], 2),
+        "stock": product["quantity"],
     }
+    for product in demo_analytics["productData"]
 ]
+
+next_product_id = max(
+    (product["id"] for product in products),
+    default=0
+) + 1
+
 
 LOW_STOCK_THRESHOLD = 10
 
@@ -89,25 +92,21 @@ def get_product(product_id: int):
     )
 
 
-@app.post("/products", status_code=201)
+@app.post("/products")
 def create_product(product: ProductCreate):
 
-    new_id = max(
-        (p["id"] for p in products),
-        default=0
-    ) + 1
+    global next_product_id
 
     new_product = {
-        "id": new_id,
+        "id": next_product_id,
         **product.model_dump()
     }
 
+    next_product_id += 1
+
     products.append(new_product)
 
-    return {
-        "message": "Product added successfully",
-        "product": new_product
-    }
+    return new_product
 
 
 # ==============================
@@ -127,13 +126,36 @@ def inventory_summary():
         "inventory_value": sum(
             p["price"] * p["stock"]
             for p in products
-        )
+        ),
+        "low_stock_products": sum(
+            1 for p in products if 0 < p["stock"] <= LOW_STOCK_THRESHOLD
+        ),
+        "out_of_stock_products": sum(1 for p in products if p["stock"] == 0),
     }
 
 
 # ==============================
 # ANALYTICS ENDPOINTS
 # ==============================
+
+@app.get("/analytics/dashboard")
+def dashboard_analytics():
+    keys = (
+        "monthlyData", "categoryData", "warehouseData", "productData",
+        "stockStatusData", "forecastData", "fulfillmentData",
+        "recentTransactions", "activityHeatmap",
+    )
+    return {
+        "inventory": inventory_summary(),
+        **{key: demo_analytics[key] for key in keys},
+    }
+
+
+@app.get("/analytics/advanced")
+def advanced_analytics():
+    keys = ("supplierData", "inventoryAgeData", "abcData", "productData", "warehouseData")
+    return {key: demo_analytics[key] for key in keys}
+
 
 @app.get("/analytics/summary")
 def analytics_summary():
@@ -180,3 +202,126 @@ def category_analytics():
         )
 
     return list(categories.values())
+
+@app.put("/products/{product_id}")
+def update_product(
+    product_id: int,
+    updated_product: ProductUpdate
+):
+    for product in products:
+
+        if product["id"] == product_id:
+
+            product.update(
+                updated_product.model_dump()
+            )
+
+            return product
+
+    raise HTTPException(
+        status_code=404,
+        detail="Product not found"
+    )
+    
+@app.delete("/products/{product_id}")
+def delete_product(product_id: int):
+
+    for index, product in enumerate(products):
+
+        if product["id"] == product_id:
+
+            products.pop(index)
+
+            return {
+                "message": "Product deleted successfully",
+                "product_id": product_id
+            }
+
+    raise HTTPException(
+        status_code=404,
+        detail="Product not found"
+    )
+    
+stock_movements = []
+
+next_movement_id = 1 
+
+@app.post(
+    "/stock/movements",
+    response_model=StockMovementResponse,
+    status_code=201
+)
+def create_stock_movement(movement: StockMovementCreate):
+
+    global next_movement_id
+
+    product = next(
+        (
+            p for p in products
+            if p["id"] == movement.product_id
+        ),
+        None
+    )
+
+    if product is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found"
+        )
+
+    previous_stock = product["quantity"]
+
+    if movement.movement_type == "IN":
+
+        current_stock = previous_stock + movement.quantity
+
+    else:
+
+        if movement.quantity > previous_stock:
+            raise HTTPException(
+                status_code=400,
+                detail="Insufficient stock"
+            )
+
+        current_stock = previous_stock - movement.quantity
+
+    product["quantity"] = current_stock
+
+    transaction = {
+        "id": next_movement_id,
+        "product_id": movement.product_id,
+        "product_name": product["name"],
+        "movement_type": movement.movement_type,
+        "quantity": movement.quantity,
+        "reason": movement.reason,
+        "previous_stock": previous_stock,
+        "current_stock": current_stock,
+        "created_at": datetime.now(timezone.utc)
+    }
+
+    stock_movements.append(transaction)
+
+    next_movement_id += 1
+
+    return transaction
+
+@app.get(
+    "/stock/movements",
+    response_model=list[StockMovementResponse]
+)
+def get_stock_movements():
+
+    return stock_movements[::-1]
+
+
+@app.get(
+    "/stock/movements/{product_id}",
+    response_model=list[StockMovementResponse]
+)
+def get_product_movements(product_id: int):
+
+    return [
+        movement
+        for movement in reversed(stock_movements)
+        if movement["product_id"] == product_id
+    ]
