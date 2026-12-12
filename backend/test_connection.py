@@ -1,15 +1,23 @@
 from sqlalchemy import text
-from database import engine
 
-try:
-    with engine.connect() as connection:
 
-        result = connection.execute(
-            text("SELECT current_database()")
-        )
+def main():
+    try:
+        from backend.database import engine
 
-        print("Database connected successfully!")
-        print("Database:", result.scalar())
+        with engine.connect() as connection:
+            if connection.dialect.name != "postgresql" or connection.scalar(
+                text("SELECT current_database()")
+            ) != "stocksense":
+                print("Connection failed. Expected the stocksense PostgreSQL database.")
+                return 1
+    except Exception:
+        print("Connection failed. Check DATABASE_URL in backend/.env and PostgreSQL availability.")
+        return 1
 
-except Exception as e:
-    print("Connection failed:", e)
+    print("Connected successfully to PostgreSQL database stocksense.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

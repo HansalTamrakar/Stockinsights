@@ -8,13 +8,15 @@ from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
 load_dotenv(Path(__file__).with_name(".env"))
 
-DATABASE_URL = os.environ["DATABASE_URL"]
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+if not DATABASE_URL:
+    raise RuntimeError("Missing DATABASE_URL. Configure backend/.env.")
 
 
-engine = create_engine(
-    DATABASE_URL,
-    pool_pre_ping=True
-)
+try:
+    engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+except Exception:
+    raise RuntimeError("Cannot initialize database engine. Check backend/.env and driver.") from None
 
 
 SessionLocal = sessionmaker(
@@ -33,6 +35,10 @@ def get_db():
 
     try:
         yield db
+
+    except Exception:
+        db.rollback()
+        raise
 
     finally:
         db.close()
